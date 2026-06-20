@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de tiempos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f2f2f2;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 18px;
+      font-size: 24px;
+    }
+
+    .form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .form input {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #bbb;
+      border-radius: 8px;
+    }
+
+    .form button {
+      padding: 12px 16px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f7f7f7;
+      font-weight: bold;
+    }
+
+    td.nombre {
+      text-align: left;
+      font-weight: bold;
+      min-width: 90px;
+      min-width: 90px;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    td.countdown {
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: bold;
+      min-width: 95px;
+    }
+
+    tr.finished {
+      background: #ffd9d9;
+      color: #980000;
+      font-weight: bold;
+    }
+
+    tr.paused {
+      background: #fff6d8;
+    }
+
+    tr.stopped {
+      background: #ffcaca;
+      color: #8a0000;
+      font-weight: bold;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 6px;
+      line-height: 1;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body>
+  <h1>Control de tiempos</h1>
+
+  <div class="form">
+    <input type="text" id="nameInput" placeholder="Escribe un nombre">
+    <button id="addButton">Agregar</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Cronómetro</th>
+          <th>Tiempo</th>
+          <th>Hi</th>
+          <th>Hf</th>
+          <th>Estado</th>
+          <th>✏️</th>
+          <th>⏸</th>
+          <th>⏹</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const MINUTOS_INICIALES = 20;
+
+    const nameInput = document.getElementById("nameInput");
+    const addButton = document.getElementById("addButton");
+    const tableBody = document.getElementById("tableBody");
+
+    addButton.addEventListener("click", agregarFila);
+    nameInput.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") agregarFila();
+    });
+
+    function agregarFila() {
+      const nombreInicial = nameInput.value.trim();
+      if (!nombreInicial) return;
+
+      let nombre = nombreInicial;
+      let minutos = MINUTOS_INICIALES;
+      let restante = minutos * 60 * 1000;
+      let horaInicio = new Date();
+      let horaFin = new Date(horaInicio.getTime() + restante);
+
+      let intervalId = null;
+      let pausado = false;
+      let finalizado = false;
+      let detenido = false;
+      let ultimoTick = Date.now();
+
+      const tr = document.createElement("tr");
+
+      const tdNombre = document.createElement("td");
+      tdNombre.className = "nombre";
+      tdNombre.textContent = nombre;
+
+      const tdCountdown = document.createElement("td");
+      tdCountdown.className = "countdown";
+      tdCountdown.textContent = formatearTiempoRestante(restante);
+
+      const tdTiempo = document.createElement("td");
+      tdTiempo.textContent = minutos + " min";
+
+      const tdHi = document.createElement("td");
+      tdHi.textContent = formatearHora(horaInicio);
+
+      const tdHf = document.createElement("td");
+      tdHf.textContent = formatearHora(horaFin);
+
+      const tdEstado = document.createElement("td");
+      tdEstado.textContent = "En curso";
+
+      const tdEditar = document.createElement("td");
+      const btnEditar = document.createElement("button");
+      btnEditar.className = "icon-btn";
+      btnEditar.setAttribute("aria-label", "Editar nombre y tiempo");
+      btnEditar.textContent = "✏️";
+
+      const tdPausa = document.createElement("td");
+      const btnPausa = document.createElement("button");
+      btnPausa.className = "icon-btn";
+      btnPausa.setAttribute("aria-label", "Pausar o reanudar");
+      btnPausa.textContent = "⏸";
+
+      const tdStop = document.createElement("td");
+      const btnStop = document.createElement("button");
+      btnStop.className = "icon-btn";
+      btnStop.setAttribute("aria-label", "Detener");
+      btnStop.textContent = "⏹";
+
+      tdEditar.appendChild(btnEditar);
+      tdPausa.appendChild(btnPausa);
+      tdStop.appendChild(btnStop);
+
+      tr.appendChild(tdNombre);
+      tr.appendChild(tdCountdown);
+      tr.appendChild(tdTiempo);
+      tr.appendChild(tdHi);
+      tr.appendChild(tdHf);
+      tr.appendChild(tdEstado);
+      tr.appendChild(tdEditar);
+      tr.appendChild(tdPausa);
+      tr.appendChild(tdStop);
+
+      tableBody.appendChild(tr);
+
+      function recalcularHoraFinDesdeRestante() {
+        horaFin = new Date(Date.now() + restante);
+        tdHf.textContent = formatearHora(horaFin);
+      }
+
+      function iniciarTemporizador() {
+        ultimoTick = Date.now();
+
+        intervalId = setInterval(() => {
+          const ahora = Date.now();
+          const transcurrido = ahora - ultimoTick;
+          ultimoTick = ahora;
+          restante -= transcurrido;
+
+          if (restante <= 0) {
+            restante = 0;
+            tdCountdown.textContent = "00:00";
+            tdEstado.textContent = "Finalizado";
+            tr.classList.remove("paused", "stopped");
+            tr.classList.add("finished");
+            btnPausa.textContent = "▶";
+            clearInterval(intervalId);
+            intervalId = null;
+            finalizado = true;
+            detenido = false;
+            tdHf.textContent = formatearHora(new Date());
+          } else {
+            tdCountdown.textContent = formatearTiempoRestante(restante);
+            recalcularHoraFinDesdeRestante();
+          }
+        }, 250);
+      }
+
+      iniciarTemporizador();
+
+      btnPausa.addEventListener("click", () => {
+        if (finalizado || detenido) return;
+
+        if (!pausado) {
+          clearInterval(intervalId);
+          intervalId = null;
+          pausado = true;
+          tdEstado.textContent = "Pausado";
+          btnPausa.textContent = "▶";
+          tr.classList.add("paused");
+        } else {
+          pausado = false;
+          tdEstado.textContent = "En curso";
+          btnPausa.textContent = "⏸";
+          tr.classList.remove("paused");
+          iniciarTemporizador();
+        }
+      });
+
+      btnStop.addEventListener("click", () => {
+        if (finalizado || detenido) return;
+
+        clearInterval(intervalId);
+        intervalId = null;
+        pausado = false;
+        finalizado = true;
+        detenido = true;
+
+        tdCountdown.textContent = formatearTiempoRestante(restante);
+        tdEstado.textContent = "Detenido";
+        btnPausa.textContent = "▶";
+        tr.classList.remove("paused", "finished");
+        tr.classList.add("stopped");
+      });
+
+      btnEditar.addEventListener("click", () => {
+        const nuevoNombre = prompt("Editar nombre:", nombre);
+        if (nuevoNombre === null) return;
+
+        const nuevoTiempo = prompt("Editar tiempo en minutos:", minutos);
+        if (nuevoTiempo === null) return;
+
+        const minutosNumero = parseInt(nuevoTiempo, 10);
+
+        if (!nuevoNombre.trim()) {
+          alert("El nombre no puede estar vacío.");
+          return;
+        }
+
+        if (isNaN(minutosNumero) || minutosNumero <= 0) {
+          alert("Ingresa un tiempo válido en minutos.");
+          return;
+        }
+
+        clearInterval(intervalId);
+        intervalId = null;
+
+        nombre = nuevoNombre.trim();
+        minutos = minutosNumero;
+        restante = minutos * 60 * 1000;
+        horaInicio = new Date();
+        horaFin = new Date(horaInicio.getTime() + restante);
+
+        pausado = false;
+        finalizado = false;
+        detenido = false;
+
+        tdNombre.textContent = nombre;
+        tdTiempo.textContent = minutos + " min";
+        tdHi.textContent = formatearHora(horaInicio);
+        tdHf.textContent = formatearHora(horaFin);
+        tdCountdown.textContent = formatearTiempoRestante(restante);
+        tdEstado.textContent = "En curso";
+        btnPausa.textContent = "⏸";
+        tr.classList.remove("paused", "finished", "stopped");
+
+        iniciarTemporizador();
+      });
+
+      nameInput.value = "";
+      nameInput.focus();
+    }
+
+    function formatearHora(fecha) {
+      return fecha.toLocaleTimeString("es-PE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function formatearTiempoRestante(ms) {
+      const totalSegundos = Math.ceil(ms / 1000);
+      const minutos = Math.floor(totalSegundos / 60);
+      const segundos = totalSegundos % 60;
+
+      return String(minutos).padStart(2, "0") + ":" +
+             String(segundos).padStart(2, "0");
+    }
+  </script>
+</body>
+</html>
