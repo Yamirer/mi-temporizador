@@ -56,7 +56,7 @@
     }
 
     th, td {
-      padding: 12px 10px;
+      padding: 10px 8px;
       border-bottom: 1px solid #ddd;
       text-align: center;
       font-size: 14px;
@@ -68,13 +68,37 @@
       font-weight: bold;
     }
 
+    /* Nombre más angosto y letra un poco más grande */
     td.nombre {
       text-align: left;
       font-weight: bold;
-      min-width: 90px;
-      min-width: 90px;
+      font-size: 15px;
+      min-width: 80px;
+      max-width: 120px;
       white-space: normal;
       word-break: break-word;
+    }
+
+    /* Tiempo con estructura similar para su lápiz propio */
+    td.tiempo {
+      text-align: left;
+      font-size: 14px;
+      min-width: 80px;
+      max-width: 110px;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    /* Contenedor para texto + lápiz dentro de la misma celda */
+    .cell-content {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nombre-text,
+    .tiempo-text {
+      flex: 1;
     }
 
     td.countdown {
@@ -103,14 +127,24 @@
     .icon-btn {
       border: none;
       background: transparent;
-      font-size: 22px;
+      font-size: 20px;
       cursor: pointer;
-      padding: 6px;
+      padding: 4px;
       line-height: 1;
+    }
+
+    .icon-btn.mini {
+      font-size: 16px;
+      padding: 2px;
     }
 
     .icon-btn:active {
       transform: scale(0.92);
+    }
+
+    /* Casilleros de pausa y stop más angostos */
+    td.icon-cell {
+      width: 50px;
     }
   </style>
 </head>
@@ -129,12 +163,11 @@
           <th>Nombre</th>
           <th>Cronómetro</th>
           <th>Tiempo</th>
+          <th>⏸</th>
+          <th>⏹</th>
           <th>Hi</th>
           <th>Hf</th>
           <th>Estado</th>
-          <th>✏️</th>
-          <th>⏸</th>
-          <th>⏹</th>
         </tr>
       </thead>
       <tbody id="tableBody"></tbody>
@@ -171,17 +204,69 @@
 
       const tr = document.createElement("tr");
 
+      /* ----- Celda Nombre (texto + lápiz propio) ----- */
       const tdNombre = document.createElement("td");
       tdNombre.className = "nombre";
-      tdNombre.textContent = nombre;
 
+      const nombreWrapper = document.createElement("div");
+      nombreWrapper.className = "cell-content";
+
+      const spanNombre = document.createElement("span");
+      spanNombre.className = "nombre-text";
+      spanNombre.textContent = nombre;
+
+      const btnEditNombre = document.createElement("button");
+      btnEditNombre.className = "icon-btn mini";
+      btnEditNombre.setAttribute("aria-label", "Editar nombre");
+      btnEditNombre.textContent = "✏️";
+
+      nombreWrapper.appendChild(spanNombre);
+      nombreWrapper.appendChild(btnEditNombre);
+      tdNombre.appendChild(nombreWrapper);
+
+      /* ----- Cronómetro ----- */
       const tdCountdown = document.createElement("td");
       tdCountdown.className = "countdown";
       tdCountdown.textContent = formatearTiempoRestante(restante);
 
+      /* ----- Celda Tiempo (texto + lápiz propio) ----- */
       const tdTiempo = document.createElement("td");
-      tdTiempo.textContent = minutos + " min";
+      tdTiempo.className = "tiempo";
 
+      const tiempoWrapper = document.createElement("div");
+      tiempoWrapper.className = "cell-content";
+
+      const spanTiempo = document.createElement("span");
+      spanTiempo.className = "tiempo-text";
+      spanTiempo.textContent = minutos + " min";
+
+      const btnEditTiempo = document.createElement("button");
+      btnEditTiempo.className = "icon-btn mini";
+      btnEditTiempo.setAttribute("aria-label", "Editar tiempo");
+      btnEditTiempo.textContent = "✏️";
+
+      tiempoWrapper.appendChild(spanTiempo);
+      tiempoWrapper.appendChild(btnEditTiempo);
+      tdTiempo.appendChild(tiempoWrapper);
+
+      /* ----- Pausa y Stop (casilleros pequeños) ----- */
+      const tdPausa = document.createElement("td");
+      tdPausa.className = "icon-cell";
+      const btnPausa = document.createElement("button");
+      btnPausa.className = "icon-btn";
+      btnPausa.setAttribute("aria-label", "Pausar o reanudar");
+      btnPausa.textContent = "⏸";
+      tdPausa.appendChild(btnPausa);
+
+      const tdStop = document.createElement("td");
+      tdStop.className = "icon-cell";
+      const btnStop = document.createElement("button");
+      btnStop.className = "icon-btn";
+      btnStop.setAttribute("aria-label", "Detener");
+      btnStop.textContent = "⏹";
+      tdStop.appendChild(btnStop);
+
+      /* ----- Hi, Hf, Estado ----- */
       const tdHi = document.createElement("td");
       tdHi.textContent = formatearHora(horaInicio);
 
@@ -191,39 +276,22 @@
       const tdEstado = document.createElement("td");
       tdEstado.textContent = "En curso";
 
-      const tdEditar = document.createElement("td");
-      const btnEditar = document.createElement("button");
-      btnEditar.className = "icon-btn";
-      btnEditar.setAttribute("aria-label", "Editar nombre y tiempo");
-      btnEditar.textContent = "✏️";
-
-      const tdPausa = document.createElement("td");
-      const btnPausa = document.createElement("button");
-      btnPausa.className = "icon-btn";
-      btnPausa.setAttribute("aria-label", "Pausar o reanudar");
-      btnPausa.textContent = "⏸";
-
-      const tdStop = document.createElement("td");
-      const btnStop = document.createElement("button");
-      btnStop.className = "icon-btn";
-      btnStop.setAttribute("aria-label", "Detener");
-      btnStop.textContent = "⏹";
-
-      tdEditar.appendChild(btnEditar);
-      tdPausa.appendChild(btnPausa);
-      tdStop.appendChild(btnStop);
-
+      /* ----- Orden de columnas ----- */
       tr.appendChild(tdNombre);
       tr.appendChild(tdCountdown);
       tr.appendChild(tdTiempo);
+      tr.appendChild(tdPausa);
+      tr.appendChild(tdStop);
       tr.appendChild(tdHi);
       tr.appendChild(tdHf);
       tr.appendChild(tdEstado);
-      tr.appendChild(tdEditar);
-      tr.appendChild(tdPausa);
-      tr.appendChild(tdStop);
 
-      tableBody.appendChild(tr);
+      /* Nuevo registro SIEMPRE ARRIBA (más nuevo primero) */
+      if (tableBody.firstChild) {
+        tableBody.insertBefore(tr, tableBody.firstChild);
+      } else {
+        tableBody.appendChild(tr);
+      }
 
       function recalcularHoraFinDesdeRestante() {
         horaFin = new Date(Date.now() + restante);
@@ -260,6 +328,7 @@
 
       iniciarTemporizador();
 
+      /* ----- Pausa / Reanudar ----- */
       btnPausa.addEventListener("click", () => {
         if (finalizado || detenido) return;
 
@@ -279,6 +348,7 @@
         }
       });
 
+      /* ----- Stop (detiene y deja en rojo) ----- */
       btnStop.addEventListener("click", () => {
         if (finalizado || detenido) return;
 
@@ -295,19 +365,26 @@
         tr.classList.add("stopped");
       });
 
-      btnEditar.addEventListener("click", () => {
+      /* ----- Editar solo NOMBRE ----- */
+      btnEditNombre.addEventListener("click", () => {
         const nuevoNombre = prompt("Editar nombre:", nombre);
         if (nuevoNombre === null) return;
-
-        const nuevoTiempo = prompt("Editar tiempo en minutos:", minutos);
-        if (nuevoTiempo === null) return;
-
-        const minutosNumero = parseInt(nuevoTiempo, 10);
 
         if (!nuevoNombre.trim()) {
           alert("El nombre no puede estar vacío.");
           return;
         }
+
+        nombre = nuevoNombre.trim();
+        spanNombre.textContent = nombre;
+      });
+
+      /* ----- Editar solo TIEMPO ----- */
+      btnEditTiempo.addEventListener("click", () => {
+        const nuevoTiempo = prompt("Editar tiempo en minutos:", minutos);
+        if (nuevoTiempo === null) return;
+
+        const minutosNumero = parseInt(nuevoTiempo, 10);
 
         if (isNaN(minutosNumero) || minutosNumero <= 0) {
           alert("Ingresa un tiempo válido en minutos.");
@@ -317,7 +394,6 @@
         clearInterval(intervalId);
         intervalId = null;
 
-        nombre = nuevoNombre.trim();
         minutos = minutosNumero;
         restante = minutos * 60 * 1000;
         horaInicio = new Date();
@@ -327,8 +403,7 @@
         finalizado = false;
         detenido = false;
 
-        tdNombre.textContent = nombre;
-        tdTiempo.textContent = minutos + " min";
+        spanTiempo.textContent = minutos + " min";
         tdHi.textContent = formatearHora(horaInicio);
         tdHf.textContent = formatearHora(horaFin);
         tdCountdown.textContent = formatearTiempoRestante(restante);
